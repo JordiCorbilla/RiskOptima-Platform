@@ -1,45 +1,21 @@
 # Dislocation Research
 
-The workspace uses `riskoptima.dislocation` from the local RiskOptima 2.8.0
-checkout while that release is unpublished. Existing synthetic portfolio,
-options, rates and backtest workflows remain separate from this live research
-screen. This is instrument research, not aggregate portfolio valuation or an
-investment recommendation.
+The backend uses the published RiskOptima 2.9.2 package. Install
+`backend/requirements.txt` and leave `RISKOPTIMA_PLATFORM_RISKOPTIMA_PATH`
+unset for the standard configuration. The research screen uses live data
+for individual instruments. Synthetic portfolio, options, rates and backtest
+workflows remain separate.
 
-The checkout may advance during development (currently 2.8.1); branding always
-shows the actual imported version rather than relabeling it as 2.8.0.
+## Optional development checkout
 
-## Run With the Local Library
+Set `RISKOPTIMA_PLATFORM_RISKOPTIMA_PATH` to a local library checkout only
+when testing unpublished changes. This affects all analytics in the API
+process. Restart the API after changing it and inspect
+`GET /api/library/metadata` to verify the imported version and source.
 
-Install the platform's existing backend requirements first. Create a root
-`.env` with the following (use your own checkout path):
-
-```dotenv
-RISKOPTIMA_PLATFORM_RISKOPTIMA_PATH=C:/repo/portfolio_risk_kit
-```
-
-Start the API from the repository root so it reads that file:
-
-```powershell
-$env:PYTHONPATH = "backend"
-backend/.venv/Scripts/python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
-```
-
-The local checkout overrides the installed 2.7.1 package for **all** analytics
-in that process. Restart the API after changing the path. Verify the imported
-version and source via `GET /api/library/metadata`; the research response and
-reports retain actual RiskOptima version branding. The production requirements
-remain pinned to the published release until 2.8.0 is available; a default
-Docker build does not include this unpublished workspace engine. For a local
-Docker preview on Windows:
-
-```powershell
-docker compose -f docker-compose.yml -f docker-compose.dislocation.yml up -d --build
-```
-
-Set `RISKOPTIMA_CHECKOUT` if the checkout is elsewhere. This mounts the library
-read-only. Once 2.8.0 is published, pin both backend dependency files to 2.8.0,
-remove the override and re-run the test suite before deployment.
+For a Docker preview, set `RISKOPTIMA_CHECKOUT` and run
+`docker compose -f docker-compose.yml -f docker-compose.dislocation.yml up -d --build`.
+Use the standard image without this override for release checks.
 
 ## Workflow and API
 

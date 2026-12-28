@@ -19,7 +19,7 @@ def run_research(
             DislocationConfig, analyze_symbol, scan_universe, generate_markdown_report,
         )
     except ImportError as exc:
-        raise RuntimeError("Dislocation Research requires RiskOptima 2.8.0. Configure the local library checkout and restart the API.") from exc
+        raise RuntimeError("Install the pinned RiskOptima backend dependency and restart the API.") from exc
 
     config = DislocationConfig(**request.config.model_dump())
     if len(instruments) == 1:

@@ -7,7 +7,6 @@ import sys
 import numpy as np
 import pandas as pd
 from scipy.stats import norm
-from sklearn.linear_model import LinearRegression
 
 from app.core.config import get_settings
 from app.core.version import PLATFORM_ENGINE_VERSION, PLATFORM_VERSION
@@ -64,61 +63,24 @@ def riskoptima_engine_metadata() -> dict[str, str | bool | None]:
 
 def _build_market_risk_report(returns: pd.DataFrame, weights: pd.Series, benchmark: pd.Series):
     _ensure_riskoptima_path()
-    try:
-        from riskoptima.reporting import build_market_risk_report
+    from riskoptima.reporting import build_market_risk_report
 
-        return build_market_risk_report(
-            returns,
-            weights=weights,
-            benchmark_returns=benchmark,
-            confidence_levels=(0.95, 0.99),
-        )
-    except Exception:
-        portfolio = returns.dot(weights).dropna()
-        rolling_drawdown = _rolling_drawdown(portfolio)
-        metrics = {
-            "annualized_return": float((1.0 + portfolio).prod() ** (252 / len(portfolio)) - 1.0),
-            "annualized_volatility": float(portfolio.std(ddof=0) * np.sqrt(252)),
-            "sharpe": float(portfolio.mean() * 252 / (portfolio.std(ddof=0) * np.sqrt(252))),
-            "sortino": float(portfolio.mean() * 252 / (portfolio[portfolio < 0].std(ddof=0) * np.sqrt(252))),
-            "max_drawdown": float(rolling_drawdown.min()),
-            "historical_var": {0.95: float(-portfolio.quantile(0.05)), 0.99: float(-portfolio.quantile(0.01))},
-            "parametric_gaussian_var": {
-                0.95: float(-(portfolio.mean() + norm.ppf(0.05) * portfolio.std(ddof=0))),
-                0.99: float(-(portfolio.mean() + norm.ppf(0.01) * portfolio.std(ddof=0))),
-            },
-            "cvar": {},
-            "beta": float(np.cov(portfolio, benchmark.loc[portfolio.index], ddof=0)[0, 1] / benchmark.var(ddof=0)),
-            "rolling_drawdown": rolling_drawdown,
-            "portfolio_returns": portfolio,
-        }
-        for confidence, value in metrics["historical_var"].items():
-            tail = portfolio[portfolio <= -value]
-            metrics["cvar"][confidence] = float(-tail.mean()) if not tail.empty else value
-        return type("FallbackRiskReport", (), {"metrics": metrics})()
+    return build_market_risk_report(
+        returns, weights=weights, benchmark_returns=benchmark, confidence_levels=(0.95, 0.99)
+    )
 
 
 def _rolling_drawdown(returns: pd.Series) -> pd.Series:
     wealth = (1.0 + returns).cumprod()
-    return wealth / wealth.cummax() - 1.0
+    return wealth / wealth.cummax().clip(lower=1.0) - 1.0
 
 
 def _factor_exposures(asset_returns: pd.DataFrame, factor_returns: pd.DataFrame, weights: pd.Series) -> pd.Series:
     _ensure_riskoptima_path()
-    try:
-        from riskoptima.risk import FactorRiskModel
+    from riskoptima.risk import FactorRiskModel
 
-        model = FactorRiskModel(factor_returns=factor_returns).fit(asset_returns)
-        exposures = model.exposures.mul(weights.reindex(model.exposures.index), axis=0).sum()
-        return exposures
-    except Exception:
-        rows = {}
-        x = factor_returns.values
-        for symbol in asset_returns.columns:
-            regressor = LinearRegression().fit(x, asset_returns[symbol].values)
-            rows[symbol] = regressor.coef_
-        exposure_frame = pd.DataFrame(rows, index=factor_returns.columns).T
-        return exposure_frame.mul(weights.reindex(exposure_frame.index), axis=0).sum()
+    model = FactorRiskModel(factor_returns=factor_returns).fit(asset_returns)
+    return model.exposures.T.dot(weights.reindex(model.exposures.index))
 
 
 def _optimize_portfolio(returns: pd.DataFrame, weights: pd.Series, risk_free_rate: float = 0.0) -> dict:

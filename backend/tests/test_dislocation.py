@@ -1,11 +1,11 @@
 from pathlib import Path
+import tomllib
 
 import numpy as np
 import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
-from app.core.config import get_settings
 from app.domain.dislocation import ResearchRequest
 from app.main import create_app
 from app.services import dislocation_service
@@ -13,10 +13,7 @@ from app.services.risk_service import _ensure_riskoptima_path
 
 
 @pytest.fixture
-def provider(monkeypatch):
-    checkout = Path(__file__).resolve().parents[3] / "portfolio_risk_kit"
-    if checkout.exists():
-        monkeypatch.setattr(get_settings(), "riskoptima_path", checkout)
+def provider():
     _ensure_riskoptima_path()
     from riskoptima.dislocation import MarketSnapshot
 
@@ -43,7 +40,11 @@ def test_partial_and_all_error_scan_preserve_json_nulls(provider):
     assert result.status == "partial"
     from riskoptima import __version__
     assert result.riskoptima_version == __version__
-    assert result.riskoptima_version.startswith("2.8.")
+    backend = Path(__file__).resolve().parents[1]
+    project = tomllib.loads((backend / "pyproject.toml").read_text(encoding="utf-8"))
+    pin = f"riskoptima=={result.riskoptima_version}"
+    assert pin in project["project"]["dependencies"]
+    assert pin in (backend / "requirements.txt").read_text(encoding="utf-8").splitlines()
     bad = next(row for row in result.summary if row["symbol"] == "BAD")
     assert bad["price"] is None
     assert bad["classification"] == "ERROR"
