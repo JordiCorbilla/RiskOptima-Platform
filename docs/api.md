@@ -50,7 +50,7 @@ Generated runs include `diagnostics` and `metadata` with platform version, RiskO
 {
   "status": "ok",
   "platform_version": "0.3.1",
-  "riskoptima_version": "2.9.2"
+  "riskoptima_version": "3.0.0"
 }
 ```
 
