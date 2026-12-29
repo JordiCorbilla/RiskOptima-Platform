@@ -1,6 +1,6 @@
 # Dislocation Research
 
-The backend uses the published RiskOptima 2.9.2 package. Install
+The backend uses the published RiskOptima 3.0.0 package. Install
 `backend/requirements.txt` and leave `RISKOPTIMA_PLATFORM_RISKOPTIMA_PATH`
 unset for the standard configuration. The research screen uses live data
 for individual instruments. Synthetic portfolio, options, rates and backtest

@@ -1,6 +1,6 @@
 # On-Prem Deployment
 
-This guide describes a local server deployment for RiskOptima Platform `0.3.1` with the pinned `riskoptima==2.9.2` package.
+This guide describes a local server deployment for RiskOptima Platform `0.3.1` with the pinned `riskoptima==3.0.0` package.
 
 The recommended v1 deployment is Docker Compose on a single internal server. It runs one public web endpoint and keeps the FastAPI portfolio API plus the .NET economic-calendar API behind the frontend Nginx proxy.
 
@@ -69,7 +69,7 @@ Expected health shape:
 {
   "status": "ok",
   "platform_version": "0.3.1",
-  "riskoptima_version": "2.9.2"
+  "riskoptima_version": "3.0.0"
 }
 ```
 
@@ -130,7 +130,7 @@ git log -1 --oneline
 3. Confirm the pinned versions:
 
 ```powershell
-Select-String -Path backend\requirements.txt -Pattern "riskoptima==2.9.2"
+Select-String -Path backend\requirements.txt -Pattern "riskoptima==3.0.0"
 Select-String -Path backend\app\core\version.py -Pattern '0.3.1'
 ```
 
@@ -175,7 +175,7 @@ Invoke-RestMethod http://localhost:8080/calendar-api/events/today
 - Open `http://riskoptima.internal:8080` or `http://<server-ip>:8080`.
 - Load `Vanguard Multi-Asset Model`.
 - Click **Generate** and confirm the risk dashboard renders.
-- Open **RiskOptima Explorer** and confirm RiskOptima `2.9.2` plus platform `0.3.1`.
+- Open **RiskOptima Explorer** and confirm RiskOptima `3.0.0` plus platform `0.3.1`.
 - Run the `Packaged Sample Data` example.
 - Open **Rates Workbench**, **Options Workbench**, **Backtest Studio**, and **Economic Calendar**.
 
